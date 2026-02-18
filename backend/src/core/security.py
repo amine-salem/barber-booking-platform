@@ -10,8 +10,10 @@ pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 def hashing_password(password: str) -> str:
     return pwd_context.hash(password)
 
+
 def verify_password(plain_password: str, password_hashed: str):
     return pwd_context.verify(plain_password,password_hashed)
+
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     to_encode = data.copy()
@@ -25,6 +27,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
 
     encoded_jwt = jwt.encode(to_encode, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
     return encoded_jwt
+
 
 def decode_token(token: str) -> Optional[dict]:
     try:

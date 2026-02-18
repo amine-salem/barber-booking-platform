@@ -13,6 +13,7 @@ sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 from src.core.config import settings
 from src.core.database import Base
+from src.users.domain.models import User
 
 # Import all models here so Alembic can detect them
 # (We'll add model imports in Sprint 1)
