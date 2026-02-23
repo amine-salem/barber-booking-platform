@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, Boolean, DateTime, Enum as SqlEnum
+from sqlalchemy import Column, String, DateTime, Enum as SqlEnum
 from sqlalchemy.dialects.postgresql import UUID
 from datetime import datetime
 import enum

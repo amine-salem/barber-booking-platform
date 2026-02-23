@@ -1,10 +1,12 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
+from typing import Optional
 
 from .domain.models import User
 from .schemas.user import (UserRegisterRequest, 
                            UserLoginRequest, 
                            UserResponse,
+                           UserRole,
                            TokenResponse)
 from .repository import UserRepository
 from src.core.security import hashing_password, verify_password, create_access_token
@@ -12,6 +14,7 @@ from src.core.security import hashing_password, verify_password, create_access_t
 class UserService:
     def __init__(self, db: Session):
         self.repository = UserRepository(db)
+
 
     def register(self, request: UserRegisterRequest) -> User:
         existing_user = self.repository.get_user_by_email(request.email)
@@ -30,6 +33,7 @@ class UserService:
         user = self.repository.create(user_data)
         return UserResponse.model_validate(user)
     
+
     def login(self, request: UserLoginRequest) -> TokenResponse:
         user = self.repository.get_user_by_email(request.email)
         if not user:
@@ -43,4 +47,16 @@ class UserService:
         access_token = create_access_token(data={"sub":str(user.id)})
 
         return TokenResponse(access_token=access_token)       
+    
+    
+    def upgrade_to_owner(self, user_id: str) -> Optional[User]:
+        user = self.repository.get_user_by_id(user_id)
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                                detail="User not found")
+
+        user.role = UserRole.OWNER
+        user = self.repository.update(user)
+
+        return UserResponse.model_validate(user)
         

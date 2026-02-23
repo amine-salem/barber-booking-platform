@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .core.config import settings
 from .users.router import router as users_router
+from .stores.router import router as stores_router
 
 # Create FastAPI application instance
 app = FastAPI(
@@ -21,6 +22,10 @@ app.add_middleware(
 app.include_router(users_router,
                    prefix="/api/v1/users",
                    tags=["Users"])
+
+app.include_router(stores_router,
+                   prefix="/api/v1/stores",
+                   tags=["Stores"])
 
 @app.get("/health")
 async def health_check():
