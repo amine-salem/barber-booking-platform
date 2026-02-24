@@ -22,7 +22,7 @@ class ServiceResponse(BaseModel):
     name: str
     description: str | None = None
     price: float
-    duration_mintues: int
+    duration_minutes: int
     is_active: bool
     created_at: datetime
     updated_at: datetime

@@ -19,7 +19,7 @@ def create_service(store_id: str,
     service = ServiceService(db)
     return service.create(request, user_id, store_id)
 
-@router.get("", response_class=List[ServiceResponse])
+@router.get("", response_model=List[ServiceResponse])
 def get_store_services(store_id: str,
                        db: Session = Depends(get_db)):
     service = ServiceService(db)
@@ -33,7 +33,7 @@ def update_service(store_id: str,
                    db: Session = Depends(get_db)):
     
     service = ServiceService(db)
-    return service.update_service(service_id, store_id, user_id)
+    return service.update_service(service_id, store_id, user_id, request)
 
 @router.patch("/{service_id}/deactivate", response_model=ServiceResponse)
 def deactivate_service(store_id: str,
