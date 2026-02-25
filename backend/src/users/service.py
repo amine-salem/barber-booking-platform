@@ -46,7 +46,8 @@ class UserService:
         
         access_token = create_access_token(data={"sub":str(user.id)})
 
-        return TokenResponse(access_token=access_token)       
+        return TokenResponse(access_token=access_token,
+                             user= UserResponse.model_validate(user))       
     
     
     def upgrade_to_owner(self, user_id: str) -> Optional[User]:
