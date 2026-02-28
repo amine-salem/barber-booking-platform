@@ -70,7 +70,7 @@ def test_login_success(client):
     response = client.post("/api/v1/users/login", json= {
         "email" : "amine1234@gmail.com",
         "password" : "amine1234"
-    })
+    }) 
 
     assert response.status_code == 200
     assert "bearer" in response.json()["type"].lower()

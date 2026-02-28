@@ -2,7 +2,6 @@ from sqlalchemy.orm import Session
 from typing import Optional, List
 
 from src.stores.domain.models import Store
-from src.stores.schemas.store import StoreCreateRequest, StoreUpdateRequest
 
 class StoreRepository:
     def __init__(self, db: Session):

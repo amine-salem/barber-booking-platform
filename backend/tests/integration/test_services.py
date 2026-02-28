@@ -384,7 +384,7 @@ class TestServiceDeactivate:
         service_id = create_service_response.json()["id"]
         
         # Deactivate service
-        deactivate_response = client.patch(
+        deactivate_response = client.delete(
             f"/api/v1/stores/{store_id}/services/{service_id}/deactivate",
             headers={"Authorization": f"Bearer {token}"}
         )
@@ -445,7 +445,7 @@ class TestServiceDeactivate:
         })
         attacker_token = attacker_login_response.json()["access_token"]
         
-        deactivate_response = client.patch(
+        deactivate_response = client.delete(
             f"/api/v1/stores/{store_id}/services/{service_id}/deactivate",
             headers={"Authorization": f"Bearer {attacker_token}"}
         )
@@ -488,7 +488,7 @@ class TestServiceDeactivate:
         service_id = create_service_response.json()["id"]
         
         # Try to deactivate without auth
-        deactivate_response = client.patch(
+        deactivate_response = client.delete(
             f"/api/v1/stores/{store_id}/services/{service_id}/deactivate"
         )
         
@@ -529,13 +529,13 @@ class TestServiceDeactivate:
         service_id = create_service_response.json()["id"]
         
         # Deactivate once
-        client.patch(
+        client.delete(
             f"/api/v1/stores/{store_id}/services/{service_id}/deactivate",
             headers={"Authorization": f"Bearer {token}"}
         )
         
         # Try to deactivate again
-        deactivate_response = client.patch(
+        deactivate_response = client.delete(
             f"/api/v1/stores/{store_id}/services/{service_id}/deactivate",
             headers={"Authorization": f"Bearer {token}"}
         )

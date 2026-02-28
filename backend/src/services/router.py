@@ -35,7 +35,7 @@ def update_service(store_id: str,
     service = ServiceService(db)
     return service.update_service(service_id, store_id, user_id, request)
 
-@router.patch("/{service_id}/deactivate", response_model=ServiceResponse)
+@router.delete("/{service_id}/deactivate", response_model=ServiceResponse)
 def deactivate_service(store_id: str,
                        service_id: str,
                        user_id: str = Depends(get_current_user_id),
