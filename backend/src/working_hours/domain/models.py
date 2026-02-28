@@ -5,11 +5,11 @@ from sqlalchemy.dialects.postgresql import UUID
 from datetime import datetime
 from src.core.database import Base
 
-class WrokingHour(Base):
+class WorkingHour(Base):
     __tablename__ = "working_hours"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    store_id = Column(UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False, index=True)
+    store_id = Column(UUID(as_uuid=True), ForeignKey("stores.id"), nullable=False,index=True)
     barber_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True)
     day_of_week = Column(Integer, nullable=False, index=True)
     start_time = Column(Time, nullable=False)
