@@ -22,10 +22,19 @@ def create_working_hour(store_id: str,
 
 
 @router.get("", response_model=WorkingHourResponse)
-def get_working_hour_by_id(store_id: str, db: Session = Depends(get_db)):
+def get_store_working_hours(store_id: str, db: Session = Depends(get_db)):
     service = WorkingHourService(db)
     return service.get_store_working_hours(store_id)
 
+
+@router.get("/barbers/{barber_id}", response_model=WorkingHourResponse)
+def get_barber_working_hours(
+    store_id: str,
+    barber_id: str,
+    db: Session = Depends(get_db)):
+
+    service = WorkingHourService(db)
+    return service.get_barber_working_hours(store_id, barber_id)
 
 
 @router.patch("/{hours_id}", response_model=WorkingHourResponse)

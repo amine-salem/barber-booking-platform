@@ -20,4 +20,3 @@ async def get_current_user_id(credentials: HTTPAuthorizationCredentials = Depend
                             detail="Invalid token payload")
 
     return user_id
-

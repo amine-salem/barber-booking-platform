@@ -1,10 +1,9 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session 
 from sqlalchemy.exc import IntegrityError
-from typing  import Optional, List
+from typing  import List
 
 from src.stores.repository import StoreRepository
-from src.working_hours.domain.models import WorkingHour
 from src.working_hours.repository import WorkingHourRepository
 from src.working_hours.schemas.working_hour import (WorkingHourCreateRequest,
                                                     WorkingHourResponse,
@@ -49,10 +48,22 @@ class WorkingHourService:
             )
     
     def get_store_working_hours(self, store_id: str) -> List[WorkingHourResponse]:
-        hours = self.repository.get_by_store(store_id)
-        if not hours:
-            raise HTTPException(status_code= status.HTTP_404_NOT_FOUND,
-                                detail="Working hour not found")
+        store = self.store_repository.get_store_by_id(store_id)
+        if not store:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                                detail="Store not found")
+
+        hours = self.repository.get_by_store_level_hours(store_id)
+        return [WorkingHourResponse.model_validate(hour) for hour in hours]
+    
+
+    def get_barber_working_hours(self,store_id: str, barber_id: str) -> List[WorkingHourResponse]:
+        store = self.store_repository.get_store_by_id(store_id)
+        if not store:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                                detail="Store not found")
+        
+        hours = self.repository.get_by_barber(store_id, barber_id)
         return [WorkingHourResponse.model_validate(hour) for hour in hours]
     
     

@@ -8,10 +8,6 @@ class UserLoginRequest(BaseModel):
     email: EmailStr
     password: str
 
-class TokenResponse(BaseModel):
-    access_token: str
-    type: str = "bearer"
-
 class UserRegisterRequest(BaseModel):
     email: EmailStr
     password: str
@@ -29,3 +25,8 @@ class UserResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+class TokenResponse(BaseModel):
+    access_token: str
+    type: str = "bearer"
+    user: UserResponse
