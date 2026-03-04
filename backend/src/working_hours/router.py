@@ -1,6 +1,7 @@
 #get working hour endpoint 
 from fastapi import APIRouter, status,Depends
 from sqlalchemy.orm import Session
+from typing import List
 
 from src.core.database import get_db
 from src.core.dependencies import get_current_user_id
@@ -21,13 +22,13 @@ def create_working_hour(store_id: str,
 
 
 
-@router.get("", response_model=WorkingHourResponse)
+@router.get("", response_model=List[WorkingHourResponse])
 def get_store_working_hours(store_id: str, db: Session = Depends(get_db)):
     service = WorkingHourService(db)
     return service.get_store_working_hours(store_id)
 
 
-@router.get("/barbers/{barber_id}", response_model=WorkingHourResponse)
+@router.get("/barbers/{barber_id}", response_model=List[WorkingHourResponse])
 def get_barber_working_hours(
     store_id: str,
     barber_id: str,
@@ -49,7 +50,7 @@ def update_working_hour(store_id: str,
 
 
 
-@router.delete("/{hours_id}", response_model=WorkingHourResponse)
+@router.delete("/{hours_id}")
 def delete_working_hour(store_id: str,
                         hours_id: str,
                         user_id: str = Depends(get_current_user_id),

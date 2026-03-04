@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, ForeignKey, Integer, DateTime, Boolean, Time, UniqueConstraint
+from sqlalchemy import Column, ForeignKey, Integer, DateTime, Boolean, Time, Index
 from sqlalchemy.dialects.postgresql import UUID
 
 from datetime import datetime
@@ -19,7 +19,19 @@ class WorkingHour(Base):
     updated_at = Column(DateTime, default=datetime.utcnow(), onupdate=datetime.utcnow())
 
     __table_args__ = (
-        UniqueConstraint("store_id", "barber_id", "day_of_week", name="unique_hours_per_day")
+        Index("unique_store_day",
+              "store_id",
+              "day_of_week",
+              unique=True,
+              postgresql_where=(barber_id.is_(None))),
+        
+        Index("unique_barber_day",
+              "store_id",
+              "day_of_week",
+              "barber_id",
+              unique=True,
+              postgresql_where=(barber_id.is_not(None))),
+
     )
 
     def __repr__(self):

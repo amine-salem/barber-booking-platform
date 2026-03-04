@@ -57,7 +57,7 @@ class WorkingHourService:
         return [WorkingHourResponse.model_validate(hour) for hour in hours]
     
 
-    def get_barber_working_hours(self,store_id: str, barber_id: str) -> List[WorkingHourResponse]:
+    def get_barber_working_hours(self, store_id: str, barber_id: str) -> List[WorkingHourResponse]:
         store = self.store_repository.get_store_by_id(store_id)
         if not store:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
