@@ -87,12 +87,16 @@ class WorkingHourService:
             raise HTTPException(status_code= status.HTTP_404_NOT_FOUND,
                                 detail="Working hour not found")
         
-        update_working_hour = request.model_dump(exclude_unset=True)
-        for field, value in update_working_hour.items():
+        update_hours = request.model_dump(exclude_unset=True)
+        for field, value in update_hours.items():
             setattr(hours, field, value)
 
-        updated_working_hour = self.repository.update(hours)
-        return WorkingHourResponse.model_validate(updated_working_hour)
+        if hours.start_time >= hours.end_time:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                                detail="end_time must be after start_time")
+
+        updated_hours = self.repository.update(hours)
+        return WorkingHourResponse.model_validate(updated_hours)
     
     def delete_working_hour(self, 
                             hours_id: str, 
