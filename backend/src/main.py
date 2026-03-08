@@ -3,6 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from .core.config import settings
 from .users.router import router as users_router
 from .stores.router import router as stores_router
+from .services.router import router as services_router
+from .working_hours.router import router as working_hour_router
 
 # Create FastAPI application instance
 app = FastAPI(
@@ -26,6 +28,14 @@ app.include_router(users_router,
 app.include_router(stores_router,
                    prefix="/api/v1/stores",
                    tags=["Stores"])
+
+app.include_router(services_router,
+                   prefix="/api/v1/stores/{store_id}/services",
+                   tags=["Services"])
+
+app.include_router(working_hour_router,
+                   prefix="/api/v1/stores/{store_id}/working_hours",
+                   tags=["Working_hours"])
 
 @app.get("/health")
 async def health_check():
