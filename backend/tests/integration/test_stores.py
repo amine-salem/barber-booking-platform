@@ -1,4 +1,5 @@
 from tests.conftest import client, store_with_owner, authenticated_owner, authenticated_barber
+import uuid
 
 class TestStoreCreation:
     """Test for POST /api/v1/stores (create store)"""
@@ -150,7 +151,7 @@ class TestStoreListing:
         store_id = create_response.json()["id"]
         
         #deactivate the the second store
-        client.patch(f"/api/v1/stores/{store_id}/deactivate", headers={"Authorization" : f"Bearer {token}"})
+        client.delete(f"/api/v1/stores/{store_id}/deactivate", headers={"Authorization" : f"Bearer {token}"})
 
         get_stores_response = client.get("/api/v1/stores")
 
@@ -197,7 +198,7 @@ class TestStoreDeactivate:
         store_id = store_with_owner["store_id"]
         token = store_with_owner["owner_token"]
 
-        deactivate_response = client.patch(f"/api/v1/stores/{store_id}/deactivate",
+        deactivate_response = client.delete(f"/api/v1/stores/{store_id}/deactivate",
                                            headers={"Authorization" : f"Bearer {token}"})
 
         assert deactivate_response.status_code == 200
@@ -210,7 +211,7 @@ class TestStoreDeactivate:
         client.patch("/api/v1/users/upgrade-to-owner",
                     headers={"Authorization" : f"Bearer {non_owner_token}"})
         
-        deactivate_response = client.patch(f"/api/v1/stores/{store_id}/deactivate",
+        deactivate_response = client.delete(f"/api/v1/stores/{store_id}/deactivate",
                                            headers={"Authorization" : f"Bearer {non_owner_token}"})
         
         assert deactivate_response.status_code == 403
@@ -220,10 +221,10 @@ class TestStoreDeactivate:
         store_id = store_with_owner["store_id"]       
         token = store_with_owner["owner_token"] 
 
-        client.patch(f"/api/v1/stores/{store_id}/deactivate",
+        client.delete(f"/api/v1/stores/{store_id}/deactivate",
                         headers={"Authorization" : f"Bearer {token}"})
         
-        deactivate_response = client.patch(f"/api/v1/stores/{store_id}/deactivate",
+        deactivate_response = client.delete(f"/api/v1/stores/{store_id}/deactivate",
                         headers={"Authorization" : f"Bearer {token}"})
         
         assert deactivate_response.status_code == 400
@@ -270,5 +271,10 @@ class TestStoreDetails:
         assert len(data["working_hours"]) == 1
         assert data["working_hours"][0]["day_of_week"] == 1
         
+
+    def test_get_store_details_nonexistent_store(self, client):
+        nonexistent_id = str(uuid.uuid4())
+        response = client.get(f"/api/v1/stores/{nonexistent_id}/details")
+        assert response.status_code == 404
         
         
