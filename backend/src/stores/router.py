@@ -1,11 +1,11 @@
 from fastapi import APIRouter, status,Depends
 from typing import List
 
-from src.core.database import get_db
 from src.core.dependencies import get_current_user_id, get_store_service
 from src.stores.schemas.store import (StoreResponse,
                                       StoreCreateRequest,
                                       StoreUpdateRequest)
+from src.stores.schemas.store_details import StoreDetailsResponse
 from src.stores.service import StoreService
 
 router = APIRouter()
@@ -31,8 +31,13 @@ def update_store(store_id: str,
                  service: StoreService = Depends(get_store_service)):
     return service.update_store(store_id, user_id, request)
 
-@router.patch("/{store_id}/deactivate", response_model=StoreResponse)
+@router.delete("/{store_id}/deactivate", response_model=StoreResponse)
 def deactivate_store(store_id: str,
                      owner_id: str = Depends(get_current_user_id),
                      service: StoreService = Depends(get_store_service)):
     return service.deactivate_store(store_id, owner_id)
+
+@router.get("/{store_id}/details", response_model=StoreDetailsResponse)
+def get_store_details(store_id: str,
+                      service: StoreService = Depends(get_store_service)):
+    return service.get_store_details(store_id)

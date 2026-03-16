@@ -30,8 +30,17 @@ def get_user_service(db: Session = Depends(get_db)):
     return UserService(db)
 
 def get_store_service(db: Session = Depends(get_db)):
+    from src.users.repository import UserRepository
+    from src.services.repository import ServiceRepository
+    from src.working_hours.repository import WorkingHourRepository
+    from src.stores.repository import StoreRepository
     from src.stores.service import StoreService
-    return StoreService(db)
+    return StoreService(
+        store_repository= StoreRepository(db),
+        user_repository= UserRepository(db),
+        service_repository= ServiceRepository(db),
+        working_hours_repository= WorkingHourRepository(db)
+    )
 
 def get_service_service(db: Session = Depends(get_db)):
     from src.services.service import ServiceService
