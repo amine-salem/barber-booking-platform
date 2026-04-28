@@ -17,6 +17,8 @@ from src.users.domain.models import User
 from src.stores.domain.models import Store
 from src.services.domain.models import Service
 from src.working_hours.domain.models import WorkingHour
+from src.bookings.domain.model import Booking
+from src.store_staff.domain.model import StoreStaff
 
 # Import all models here so Alembic can detect them
 # (We'll add model imports in Sprint 1)

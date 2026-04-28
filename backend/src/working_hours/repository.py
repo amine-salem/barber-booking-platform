@@ -44,3 +44,19 @@ class WorkingHourRepository:
     def delete(self, hours: WorkingHour) -> WorkingHour:
         self.db.delete(hours)
         self.db.commit()
+
+    #for the booking
+    def get_barber_hours_for_day(self, barber_id: str, day_of_week: int) -> Optional[WorkingHour]:
+        return self.db.query(WorkingHour).filter(
+            WorkingHour.barber_id == barber_id,
+            WorkingHour.day_of_week == day_of_week,
+            WorkingHour.is_active == True
+        ).first()
+
+    def get_store_hours_for_day(self, store_id: str, day_of_week: int) -> Optional[WorkingHour]:
+        return self.db.query(WorkingHour).filter(
+            WorkingHour.store_id == store_id,
+            WorkingHour.barber_id == None,
+            WorkingHour.day_of_week == day_of_week,
+            WorkingHour.is_active == True
+        ).first()
