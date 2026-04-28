@@ -56,3 +56,15 @@ def get_hours_service(db: Session = Depends(get_db)):
         hours_repository= WorkingHourRepository(db),
         store_repository= StoreRepository(db)
     )
+
+from src.bookings.service import BookingService
+from src.bookings.repository import BookingRepository
+from src.store_staff.repository import StoreStaffRepository
+
+def get_booking_service(db: Session = Depends(get_db)):
+    return BookingService(
+        booking_repository=BookingRepository(db),
+        store_staff_repository=StoreStaffRepository(db),
+        service_repository=ServiceRepository(db),
+        working_hours_repository=WorkingHourRepository(db),
+    )
