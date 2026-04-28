@@ -103,3 +103,31 @@ class BookingService:
             notes=request.notes,
         )
         return self.booking_repo.create(booking)
+    
+
+    def cancel_booking(self, booking_id: UUID, client_id: UUID) -> Booking:
+        booking = self.booking_repo.get_by_id(booking_id)
+
+        # Booking exists
+        if not booking:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Booking not found"
+            )
+
+        # Client owns this booking
+        if str(booking.client_id) != str(client_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only cancel your own bookings"
+            )
+
+        # Booking is in a cancellable state
+        if booking.status not in [BookingStatus.PENDING, BookingStatus.CONFIRMED]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Cannot cancel a booking with status {booking.status.value}"
+            )
+
+        booking.status = BookingStatus.CANCELLED
+        return self.booking_repo.update(booking)

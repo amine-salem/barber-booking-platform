@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import and_
 from datetime import date, time
 from uuid import UUID
+from typing import Optional
 
 from src.bookings.domain.model import Booking, BookingStatus
 
@@ -31,3 +32,11 @@ class BookingRepository:
                 Booking.end_time > start_time,
             )
         ).all()
+    
+    def get_by_id(self, booking_id: UUID) -> Optional[Booking]:
+        return self.db.query(Booking).filter(Booking.id == booking_id).first()
+
+    def update(self, booking: Booking) -> Booking:
+        self.db.commit()
+        self.db.refresh(booking)
+        return booking

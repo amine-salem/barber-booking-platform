@@ -12,3 +12,12 @@ def create_booking(
     service: BookingService = Depends(get_booking_service),
 ):
     return service.create_booking(request, client_id=current_user_id)
+
+
+@router.patch("/{booking_id}/cancel", response_model=BookingResponse)
+def cancel_booking(
+    booking_id: str,
+    current_user_id: str = Depends(get_current_user_id),
+    service: BookingService = Depends(get_booking_service),
+):
+    return service.cancel_booking(booking_id, client_id=current_user_id)

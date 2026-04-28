@@ -219,3 +219,80 @@ class TestCreateBooking:
             headers=self._auth_header(authenticated_client)
         )
         assert response.status_code == 201
+
+
+
+class TestCancelBooking:
+
+    def _auth_header(self, user):
+        return {"Authorization": f"Bearer {user['token']}"}
+
+    def test_cancel_booking_success(self, client, authenticated_client, existing_booking):
+        response = client.patch(
+            f"/api/v1/bookings/{existing_booking.id}/cancel",
+            headers=self._auth_header(authenticated_client)
+        )
+        assert response.status_code == 200
+        assert response.json()["status"] == "CANCELLED"
+
+    def test_cancel_nonexistent_booking(self, client, authenticated_client):
+        fake_id = "00000000-0000-0000-0000-000000000000"
+        response = client.patch(
+            f"/api/v1/bookings/{fake_id}/cancel",
+            headers=self._auth_header(authenticated_client)
+        )
+        assert response.status_code == 404
+        assert "not found" in response.json()["detail"]
+
+    def test_cancel_someone_elses_booking(self, client, authenticated_barber, existing_booking):
+        """Barber tries to cancel a client's booking — should be forbidden."""
+        response = client.patch(
+            f"/api/v1/bookings/{existing_booking.id}/cancel",
+            headers=self._auth_header(authenticated_barber)
+        )
+        assert response.status_code == 403
+        assert "own bookings" in response.json()["detail"]
+
+    def test_cancel_already_cancelled_booking(self, client, authenticated_client, existing_booking):
+        """Cancel it once, then try again — second cancel should fail."""
+        # First cancel
+        client.patch(
+            f"/api/v1/bookings/{existing_booking.id}/cancel",
+            headers=self._auth_header(authenticated_client)
+        )
+        # Second cancel
+        response = client.patch(
+            f"/api/v1/bookings/{existing_booking.id}/cancel",
+            headers=self._auth_header(authenticated_client)
+        )
+        assert response.status_code == 400
+        assert "Cannot cancel" in response.json()["detail"]
+
+    def test_cancel_completed_booking(self, client, authenticated_client, store_with_barber):
+        """A COMPLETED booking cannot be cancelled."""
+        next_monday = _next_weekday(0)
+        db = TestingSessionLocal()
+        try:
+            completed = Booking(
+                client_id=authenticated_client["user_id"],
+                store_id=store_with_barber["store_id"],
+                barber_id=store_with_barber["barber_id"],
+                service_id=store_with_barber["service_id"],
+                booking_date=next_monday,
+                start_time=time(10, 0),
+                end_time=time(10, 30),
+                status=BookingStatus.COMPLETED,
+            )
+            db.add(completed)
+            db.commit()
+            db.refresh(completed)
+            booking_id = completed.id
+        finally:
+            db.close()
+
+        response = client.patch(
+            f"/api/v1/bookings/{booking_id}/cancel",
+            headers=self._auth_header(authenticated_client)
+        )
+        assert response.status_code == 400
+        assert "Cannot cancel" in response.json()["detail"]
