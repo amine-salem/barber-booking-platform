@@ -67,4 +67,5 @@ def get_booking_service(db: Session = Depends(get_db)):
         store_staff_repository=StoreStaffRepository(db),
         service_repository=ServiceRepository(db),
         working_hours_repository=WorkingHourRepository(db),
+        store_repository=StoreRepository(db),
     )
