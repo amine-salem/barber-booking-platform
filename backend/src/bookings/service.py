@@ -4,10 +4,11 @@ from fastapi import HTTPException, status
 
 from src.bookings.domain.model import Booking, BookingStatus
 from src.bookings.repository import BookingRepository
-from src.bookings.schemas.booking import BookingCreateRequest
+from src.bookings.schemas.booking import BookingCreateRequest, BookingFilterParams
 from src.store_staff.repository import StoreStaffRepository
 from src.services.repository import ServiceRepository
 from src.working_hours.repository import WorkingHourRepository
+from src.stores.repository import StoreRepository
 
 class BookingService:
     def __init__(
@@ -16,11 +17,13 @@ class BookingService:
         store_staff_repository: StoreStaffRepository,
         service_repository: ServiceRepository,
         working_hours_repository: WorkingHourRepository,
+        store_repository: StoreRepository,
     ):
         self.booking_repo = booking_repository
         self.store_staff_repo = store_staff_repository
         self.service_repo = service_repository
         self.working_hours_repo = working_hours_repository
+        self.store_repository = store_repository
 
     def create_booking(self, request: BookingCreateRequest, client_id: UUID) -> Booking:
         # Rule 1 — barber belongs to this store
@@ -103,3 +106,80 @@ class BookingService:
             notes=request.notes,
         )
         return self.booking_repo.create(booking)
+    
+
+    def cancel_booking(self, booking_id: UUID, client_id: UUID) -> Booking:
+        booking = self.booking_repo.get_by_id(booking_id)
+
+        # Booking exists
+        if not booking:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Booking not found"
+            )
+
+        # Client owns this booking
+        if str(booking.client_id) != str(client_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only cancel your own bookings"
+            )
+
+        # Booking is in a cancellable state
+        if booking.status not in [BookingStatus.PENDING, BookingStatus.CONFIRMED]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Cannot cancel a booking with status {booking.status.value}"
+            )
+
+        booking.status = BookingStatus.CANCELLED
+        return self.booking_repo.update(booking)
+    
+    def get_client_bookings(
+        self,
+        client_id: UUID,
+        filters: BookingFilterParams,
+    ) -> list[Booking]:
+        return self.booking_repo.get_by_client(
+            client_id=client_id,
+            status=filters.status,
+            date_from=filters.date_from,
+            date_to=filters.date_to,
+        )
+
+    def get_barber_schedule(
+        self,
+        barber_id: UUID,
+        filters: BookingFilterParams,
+    ) -> list[Booking]:
+        return self.booking_repo.get_by_barber(
+            barber_id=barber_id,
+            status=filters.status,
+            date_from=filters.date_from,
+            date_to=filters.date_to,
+        )
+
+    def get_store_bookings(
+        self,
+        store_id: str,
+        owner_id: str,
+        filters: BookingFilterParams,
+    ) -> list[Booking]:
+        # Verify the owner actually owns this store
+        store = self.store_repository.get_store_by_id(store_id)
+        if not store:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Store not found"
+            )
+        if str(store.owner_id) != str(owner_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not own this store"
+            )
+        return self.booking_repo.get_by_store(
+            store_id=store_id,
+            status=filters.status,
+            date_from=filters.date_from,
+            date_to=filters.date_to,
+        )

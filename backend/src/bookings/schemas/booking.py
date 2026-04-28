@@ -25,3 +25,8 @@ class BookingResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+class BookingFilterParams(BaseModel):
+    status: Optional[BookingStatus] = None
+    date_from: Optional[date] = None
+    date_to: Optional[date] = None

@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import and_
 from datetime import date, time
 from uuid import UUID
+from typing import Optional
 
 from src.bookings.domain.model import Booking, BookingStatus
 
@@ -31,3 +32,51 @@ class BookingRepository:
                 Booking.end_time > start_time,
             )
         ).all()
+    
+    def get_by_id(self, booking_id: UUID) -> Optional[Booking]:
+        return self.db.query(Booking).filter(Booking.id == booking_id).first()
+
+    def update(self, booking: Booking) -> Booking:
+        self.db.commit()
+        self.db.refresh(booking)
+        return booking
+    
+
+    def get_by_client(
+        self,
+        client_id: UUID,
+        status: Optional[BookingStatus] = None,
+        date_from: Optional[date] = None,
+        date_to: Optional[date] = None,
+    ) -> list[Booking]:
+        query = self.db.query(Booking).filter(Booking.client_id == client_id)
+        return self._apply_filters(query, status, date_from, date_to)
+
+    def get_by_barber(
+        self,
+        barber_id: UUID,
+        status: Optional[BookingStatus] = None,
+        date_from: Optional[date] = None,
+        date_to: Optional[date] = None,
+    ) -> list[Booking]:
+        query = self.db.query(Booking).filter(Booking.barber_id == barber_id)
+        return self._apply_filters(query, status, date_from, date_to)
+
+    def get_by_store(
+        self,
+        store_id: UUID,
+        status: Optional[BookingStatus] = None,
+        date_from: Optional[date] = None,
+        date_to: Optional[date] = None,
+    ) -> list[Booking]:
+        query = self.db.query(Booking).filter(Booking.store_id == store_id)
+        return self._apply_filters(query, status, date_from, date_to)
+
+    def _apply_filters(self, query, status, date_from, date_to) -> list[Booking]:
+        if status:
+            query = query.filter(Booking.status == status)
+        if date_from:
+            query = query.filter(Booking.booking_date >= date_from)
+        if date_to:
+            query = query.filter(Booking.booking_date <= date_to)
+        return query.order_by(Booking.booking_date, Booking.start_time).all()

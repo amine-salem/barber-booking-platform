@@ -271,3 +271,26 @@ def existing_booking(store_with_barber, authenticated_client):
         return booking
     finally:
         db.close()
+
+
+@pytest.fixture
+def authenticated_owner2(client):
+    """A second owner who owns no stores."""
+    client.post("/api/v1/users/register", json={
+        "email": "owner2@example.com",
+        "password": "testpass123",
+        "full_name": "Test Owner 2"
+    })
+    login_response = client.post("/api/v1/users/login", json={
+        "email": "owner2@example.com",
+        "password": "testpass123"
+    })
+    data = login_response.json()
+    token = data["access_token"]
+    user_id = data["user"]["id"]
+
+    client.patch(
+        "/api/v1/users/upgrade-to-owner",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    return {"token": token, "user_id": user_id}

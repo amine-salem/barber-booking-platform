@@ -219,3 +219,179 @@ class TestCreateBooking:
             headers=self._auth_header(authenticated_client)
         )
         assert response.status_code == 201
+
+
+
+class TestCancelBooking:
+
+    def _auth_header(self, user):
+        return {"Authorization": f"Bearer {user['token']}"}
+
+    def test_cancel_booking_success(self, client, authenticated_client, existing_booking):
+        response = client.patch(
+            f"/api/v1/bookings/{existing_booking.id}/cancel",
+            headers=self._auth_header(authenticated_client)
+        )
+        assert response.status_code == 200
+        assert response.json()["status"] == "CANCELLED"
+
+    def test_cancel_nonexistent_booking(self, client, authenticated_client):
+        fake_id = "00000000-0000-0000-0000-000000000000"
+        response = client.patch(
+            f"/api/v1/bookings/{fake_id}/cancel",
+            headers=self._auth_header(authenticated_client)
+        )
+        assert response.status_code == 404
+        assert "not found" in response.json()["detail"]
+
+    def test_cancel_someone_elses_booking(self, client, authenticated_barber, existing_booking):
+        """Barber tries to cancel a client's booking — should be forbidden."""
+        response = client.patch(
+            f"/api/v1/bookings/{existing_booking.id}/cancel",
+            headers=self._auth_header(authenticated_barber)
+        )
+        assert response.status_code == 403
+        assert "own bookings" in response.json()["detail"]
+
+    def test_cancel_already_cancelled_booking(self, client, authenticated_client, existing_booking):
+        """Cancel it once, then try again — second cancel should fail."""
+        # First cancel
+        client.patch(
+            f"/api/v1/bookings/{existing_booking.id}/cancel",
+            headers=self._auth_header(authenticated_client)
+        )
+        # Second cancel
+        response = client.patch(
+            f"/api/v1/bookings/{existing_booking.id}/cancel",
+            headers=self._auth_header(authenticated_client)
+        )
+        assert response.status_code == 400
+        assert "Cannot cancel" in response.json()["detail"]
+
+    def test_cancel_completed_booking(self, client, authenticated_client, store_with_barber):
+        """A COMPLETED booking cannot be cancelled."""
+        next_monday = _next_weekday(0)
+        db = TestingSessionLocal()
+        try:
+            completed = Booking(
+                client_id=authenticated_client["user_id"],
+                store_id=store_with_barber["store_id"],
+                barber_id=store_with_barber["barber_id"],
+                service_id=store_with_barber["service_id"],
+                booking_date=next_monday,
+                start_time=time(10, 0),
+                end_time=time(10, 30),
+                status=BookingStatus.COMPLETED,
+            )
+            db.add(completed)
+            db.commit()
+            db.refresh(completed)
+            booking_id = completed.id
+        finally:
+            db.close()
+
+        response = client.patch(
+            f"/api/v1/bookings/{booking_id}/cancel",
+            headers=self._auth_header(authenticated_client)
+        )
+        assert response.status_code == 400
+        assert "Cannot cancel" in response.json()["detail"]
+
+
+class TestListingEndpoints:
+
+    def _auth_header(self, user):
+        return {"Authorization": f"Bearer {user['token']}"}
+
+    # ── US10: client views their bookings ──
+
+    def test_client_sees_own_bookings(self, client, authenticated_client, store_with_barber, existing_booking):
+        response = client.get(
+            "/api/v1/bookings/my",
+            headers=self._auth_header(authenticated_client)
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data) == 1
+        assert data[0]["id"] == str(existing_booking.id)
+
+    def test_client_sees_empty_list_when_no_bookings(self, client, authenticated_client):
+        response = client.get(
+            "/api/v1/bookings/my",
+            headers=self._auth_header(authenticated_client)
+        )
+        assert response.status_code == 200
+        assert response.json() == []
+
+    def test_client_filters_by_status(self, client, authenticated_client, store_with_barber, existing_booking):
+        response = client.get(
+            "/api/v1/bookings/my?status=CONFIRMED",
+            headers=self._auth_header(authenticated_client)
+        )
+        assert response.status_code == 200
+        assert len(response.json()) == 1
+
+        response = client.get(
+            "/api/v1/bookings/my?status=CANCELLED",
+            headers=self._auth_header(authenticated_client)
+        )
+        assert response.status_code == 200
+        assert len(response.json()) == 0
+
+    # ── US13: barber views their schedule ──
+
+    def test_barber_sees_own_schedule(self, client, store_with_barber, existing_booking):
+        response = client.get(
+            "/api/v1/bookings/schedule",
+            headers=self._auth_header({"token": store_with_barber["barber_token"]})
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data) == 1
+        assert data[0]["barber_id"] == str(store_with_barber["barber_id"])
+
+    def test_barber_filters_by_date(self, client, store_with_barber, existing_booking):
+        next_monday = _next_weekday(0)
+        response = client.get(
+            f"/api/v1/bookings/schedule?date_from={next_monday}&date_to={next_monday}",
+            headers=self._auth_header({"token": store_with_barber["barber_token"]})
+        )
+        assert response.status_code == 200
+        assert len(response.json()) == 1
+
+        # A date range that excludes the booking
+        response = client.get(
+            "/api/v1/bookings/schedule?date_from=2020-01-01&date_to=2020-01-31",
+            headers=self._auth_header({"token": store_with_barber["barber_token"]})
+        )
+        assert response.status_code == 200
+        assert len(response.json()) == 0
+
+    # ── US12: owner views store bookings ──
+
+    def test_owner_sees_store_bookings(self, client, store_with_barber, existing_booking):
+        response = client.get(
+            f"/api/v1/stores/{store_with_barber['store_id']}/bookings",
+            headers=self._auth_header({"token": store_with_barber["owner_token"]})
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data) == 1
+        assert data[0]["store_id"] == str(store_with_barber["store_id"])
+
+    def test_owner_cannot_see_other_store_bookings(self, client, authenticated_owner2, store_with_barber):
+        """An owner trying to access a store they don't own."""
+        response = client.get(
+            f"/api/v1/stores/{store_with_barber['store_id']}/bookings",
+            headers=self._auth_header(authenticated_owner2)
+        )
+        assert response.status_code == 403
+        assert "do not own" in response.json()["detail"]
+
+    def test_store_not_found(self, client, store_with_barber):
+        fake_id = "00000000-0000-0000-0000-000000000000"
+        response = client.get(
+            f"/api/v1/stores/{fake_id}/bookings",
+            headers=self._auth_header({"token": store_with_barber["owner_token"]})
+        )
+        assert response.status_code == 404
