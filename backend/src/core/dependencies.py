@@ -10,6 +10,7 @@ from src.users.repository import UserRepository
 from src.services.repository import ServiceRepository
 from src.working_hours.repository import WorkingHourRepository
 from src.stores.repository import StoreRepository
+from src.store_staff.service import StoreStaffService
 
 security = HTTPBearer()
 
@@ -40,7 +41,8 @@ def get_store_service(db: Session = Depends(get_db)):
         store_repository= StoreRepository(db),
         user_repository= UserRepository(db),
         service_repository= ServiceRepository(db),
-        working_hours_repository= WorkingHourRepository(db)
+        working_hours_repository= WorkingHourRepository(db),
+        store_staff_repo= StoreStaffRepository(db)
     )
 
 def get_service_service(db: Session = Depends(get_db)):
@@ -68,4 +70,12 @@ def get_booking_service(db: Session = Depends(get_db)):
         service_repository=ServiceRepository(db),
         working_hours_repository=WorkingHourRepository(db),
         store_repository=StoreRepository(db),
+    )
+
+
+def get_store_staff_service(db: Session = Depends(get_db)):
+    return StoreStaffService(
+        store_staff_repository=StoreStaffRepository(db),
+        store_repository=StoreRepository(db),
+        user_repository=UserRepository(db),
     )
