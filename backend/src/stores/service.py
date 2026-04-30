@@ -12,18 +12,21 @@ from src.working_hours.repository import WorkingHourRepository
 from src.working_hours.schemas.working_hour import WorkingHourResponse
 from src.users.repository import UserRepository
 from src.users.domain.models import UserRole
+from src.store_staff.repository import StoreStaffRepository
 
 class StoreService:
     def __init__(self,
                  store_repository: StoreRepository,
                  user_repository: UserRepository = None,
                  service_repository: ServiceRepository = None,
-                 working_hours_repository: WorkingHourRepository = None):
+                 working_hours_repository: WorkingHourRepository = None,
+                 store_staff_repo: StoreStaffRepository = None,):
         
         self.repository = store_repository
         self.user_repository = user_repository
         self.service_repository = service_repository
         self.hours_repository = working_hours_repository
+        self.store_staff_repo = store_staff_repo
 
     def create_store(self, request: StoreCreateRequest, owner_id: str) -> StoreResponse:
         user = self.user_repository.get_user_by_id(owner_id)
@@ -98,9 +101,11 @@ class StoreService:
         
         services = self.service_repository.get_by_store(store_id, include_inactive=False)
         hours = self.hours_repository.get_by_store(store_id)
+        staff_records = self.store_staff_repo.get_store_barbers(store_id)
 
         return {
             "store": StoreResponse.model_validate(store),
             "services": [ServiceResponse.model_validate(service) for service in services],
-            "working_hours": [WorkingHourResponse.model_validate(hour) for hour in hours]
+            "working_hours": [WorkingHourResponse.model_validate(hour) for hour in hours],
+            "barbers": [record.barber for record in staff_records]
         }

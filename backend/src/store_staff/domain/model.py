@@ -1,5 +1,6 @@
 from sqlalchemy import Column, ForeignKey, Boolean, DateTime, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import relationship
 import uuid
 from datetime import datetime, timezone
 
@@ -13,6 +14,8 @@ class StoreStaff(Base):
     barber_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    barber = relationship("User", foreign_keys=[barber_id])
 
     __table_args__ = (
         UniqueConstraint("store_id", "barber_id", name="uq_store_barber"),

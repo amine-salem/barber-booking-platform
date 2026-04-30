@@ -1,8 +1,9 @@
 from fastapi import APIRouter, status, Depends, Query
 from typing import List, Optional
 from datetime import date
+from uuid import UUID
 
-from src.core.dependencies import get_current_user_id, get_store_service, get_booking_service
+from src.core.dependencies import get_current_user_id, get_store_service, get_booking_service, get_store_staff_service
 from src.stores.schemas.store import (StoreResponse,
                                       StoreCreateRequest,
                                       StoreUpdateRequest)
@@ -11,6 +12,8 @@ from src.stores.service import StoreService
 from src.bookings.service import BookingService
 from src.bookings.domain.model import BookingStatus
 from src.bookings.schemas.booking import BookingFilterParams, BookingResponse
+from src.store_staff.schemas.staff import StaffResponse, AddBarberRequest
+from src.store_staff.service import StoreStaffService
 
 router = APIRouter()
 
@@ -57,3 +60,13 @@ def get_store_bookings(
 ):
     filters = BookingFilterParams(status=status, date_from=date_from, date_to=date_to)
     return service.get_store_bookings(store_id, current_user_id, filters)
+
+
+@router.post("/{store_id}/staff", response_model=StaffResponse, status_code=201)
+def add_barber_to_store(
+    store_id: UUID,
+    request: AddBarberRequest,
+    current_user_id: str = Depends(get_current_user_id),
+    service: StoreStaffService = Depends(get_store_staff_service),
+):
+    return service.add_barber(store_id, request.barber_id, current_user_id)
