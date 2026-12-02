@@ -12,8 +12,9 @@ from .repository import UserRepository
 from src.core.security import hashing_password, verify_password, create_access_token
 
 class UserService:
-    def __init__(self, db: Session):
-        self.repository = UserRepository(db)
+    def __init__(self,
+                 user_repository = UserRepository):
+        self.repository = user_repository
 
 
     def register(self, request: UserRegisterRequest) -> User:

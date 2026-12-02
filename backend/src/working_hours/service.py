@@ -11,9 +11,11 @@ from src.working_hours.schemas.working_hour import (WorkingHourCreateRequest,
 
 
 class WorkingHourService:
-    def __init__(self, db: Session):
-        self.repository = WorkingHourRepository(db)
-        self.store_repository = StoreRepository(db)
+    def __init__(self, 
+                 hours_repository: WorkingHourRepository,
+                 store_repository: StoreRepository):
+        self.repository = hours_repository
+        self.store_repository = store_repository
         
     
     def create_working_hour(self,

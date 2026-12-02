@@ -2,7 +2,6 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List
 
-from src.users.repository import UserRepository
 from src.stores.repository import StoreRepository
 from src.services.repository import ServiceRepository
 from src.services.schemas.service import (ServiceCreateRequest,
@@ -10,9 +9,11 @@ from src.services.schemas.service import (ServiceCreateRequest,
                                           ServiceUpdateRequest)
 
 class ServiceService:
-    def __init__(self, db: Session):
-        self.repository = ServiceRepository(db)
-        self.store_repository = StoreRepository(db)
+    def __init__(self,
+                 service_repository: ServiceRepository,
+                 store_repository: StoreRepository):
+        self.repository = service_repository
+        self.store_repository = store_repository
 
     def create(self, request: ServiceCreateRequest, owner_id: str, store_id: str) -> ServiceResponse:
         store = self.store_repository.get_store_by_id(store_id)
